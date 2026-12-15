@@ -1,9 +1,8 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
 
-import { colors, noteColors, space } from '@/components/theme';
-import { Button, categoryIcons, CategoryBadge, ErrorText, Screen, Section, TextField } from '@/components/ui';
+import { blankCategory, CategoryFields, type CategoryDetails } from '@/components/category-form';
+import { Button, ErrorText, Screen } from '@/components/ui';
 import { useApp, useSubmit } from '@/db/provider';
 import type { Category } from '@/db/schema';
 import { archiveCategory, createCategory, listCategories, restoreCategory, updateCategory } from '@/services/ledger';
@@ -16,21 +15,14 @@ export default function CategoryScreen() {
   const [existing] = useState(() =>
     [...listCategories(db), ...listCategories(db, undefined, { archived: true })].find((c) => c.id === Number(params.id)),
   );
-  const [name, setName] = useState(existing?.name ?? '');
-  const [icon, setIcon] = useState(existing?.icon ?? 'other');
-  const [color, setColor] = useState(existing?.color ?? 'blue');
+  const [details, setDetails] = useState<CategoryDetails>(existing ? { name: existing.name, icon: existing.icon, color: existing.color } : blankCategory);
   const kind = existing?.kind ?? params.kind ?? 'expense';
 
   const save = () =>
     submit((d) => {
-      if (existing) updateCategory(d, existing.id, { name, icon, color });
-      else createCategory(d, { name, kind, icon, color });
+      if (existing) updateCategory(d, existing.id, details);
+      else createCategory(d, { ...details, kind });
     }, router.back);
-
-  const choice = (selected: boolean) => ({
-    width: 52, height: 52, borderRadius: 26, alignItems: 'center' as const, justifyContent: 'center' as const, borderWidth: 2,
-    borderColor: selected ? colors.gold : 'transparent',
-  });
 
   return (
     <Screen
@@ -42,25 +34,7 @@ export default function CategoryScreen() {
           <Button label={existing ? 'Save changes' : 'Add category'} onPress={save} />
         </>
       }>
-      <TextField label="Name" value={name} onChangeText={setName} autoFocus={!existing} />
-      <Section title="Colour">
-        <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
-          {Object.entries(noteColors).map(([key, value]) => (
-            <Pressable key={key} accessibilityRole="radio" accessibilityLabel={key} accessibilityState={{ checked: key === color }} onPress={() => setColor(key)} style={choice(key === color)}>
-              <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: value }} />
-            </Pressable>
-          ))}
-        </View>
-      </Section>
-      <Section title="Icon">
-        <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
-          {Object.keys(categoryIcons).map((key) => (
-            <Pressable key={key} accessibilityRole="radio" accessibilityLabel={key} accessibilityState={{ checked: key === icon }} onPress={() => setIcon(key)} style={choice(key === icon)}>
-              <CategoryBadge icon={key} color={color} />
-            </Pressable>
-          ))}
-        </View>
-      </Section>
+      <CategoryFields value={details} onChange={setDetails} presetsFor={existing ? undefined : kind} />
       {existing && !existing.archivedAt && (
         <Button label="Archive category" kind="danger" icon="archive-outline" onPress={() => submit((d) => archiveCategory(d, existing.id), router.back)} />
       )}

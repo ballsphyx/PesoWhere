@@ -3,10 +3,11 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { DueItem, TransactionItem } from '@/components/money-rows';
+import { NewCategoryChip } from '@/components/category-form';
 import { accountOptions, categoryOptions } from '@/components/options';
 import { PaymentTrack } from '@/components/payment-track';
 import { colors, radius, space } from '@/components/theme';
-import { Button, Confirm, DateField, ErrorText, Screen, Section, SelectField, Sheet, T, TextField } from '@/components/ui';
+import { Button, Chips, Confirm, DateField, ErrorText, Screen, Section, SelectField, Sheet, T, TextField } from '@/components/ui';
 import { readAmount, useApp, useData, useSubmit } from '@/db/provider';
 import { formatMoney, toAmountText } from '@/lib/money';
 import { addLateFee, deleteDebt, getDebt, payDebt } from '@/services/debts';
@@ -107,7 +108,7 @@ export default function DebtScreen() {
       </Sheet>
       <Sheet visible={form === 'fee'} title="Add a late fee" onClose={close}>
         <TextField label="Fee amount" money value={amount} onChangeText={setAmount} />
-        <SelectField label="Category" value={feeCategory} options={categoryOptions(fees)} onChange={setCategoryId} />
+        <Chips label="Category" value={feeCategory} options={categoryOptions(fees)} onChange={setCategoryId} extra={<NewCategoryChip kind="expense" onCreated={(c) => setCategoryId(c.id)} />} />
         <DateField value={date} onChange={setDate} />
         <ErrorText>{error}</ErrorText>
         <Button label="Add fee" onPress={() => submit((db) => addLateFee(db, accountId, { amount: readAmount(amount), date, categoryId: feeCategory as number }), close)} />

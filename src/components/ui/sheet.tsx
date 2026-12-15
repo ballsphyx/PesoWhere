@@ -6,9 +6,16 @@ import { colors, MAX_WIDTH, radius, space } from '../theme';
 import { Button } from './button';
 import { T } from './text';
 
-type Props = { visible: boolean; title: string; onClose: () => void; children: ReactNode };
+type Props = {
+  visible: boolean;
+  title: string;
+  onClose: () => void;
+  /** Stays in view while long content scrolls. */
+  footer?: ReactNode;
+  children: ReactNode;
+};
 
-export function Sheet({ visible, title, onClose, children }: Props) {
+export function Sheet({ visible, title, onClose, footer, children }: Props) {
   const insets = useSafeAreaInsets();
   if (!visible) return null;
   return (
@@ -22,6 +29,7 @@ export function Sheet({ visible, title, onClose, children }: Props) {
           <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0 }} contentContainerStyle={{ gap: space.lg }}>
             {children}
           </ScrollView>
+          {footer}
         </View>
       </KeyboardAvoidingView>
     </Modal>

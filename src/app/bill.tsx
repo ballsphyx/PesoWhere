@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { NewCategoryChip } from '@/components/category-form';
 import { accountOptions, categoryOptions, frequencyOptions } from '@/components/options';
 import { space } from '@/components/theme';
 import { AmountField, Button, Chips, Confirm, DateField, ErrorText, Screen, Segments, SelectField, SwitchRow, TextField } from '@/components/ui';
@@ -89,7 +90,7 @@ export default function BillScreen() {
           </View>
         )}
       </View>
-      {type !== 'transfer' && <Chips label="Category" value={categoryId} options={categoryOptions(categories)} onChange={setCategoryId} />}
+      {type !== 'transfer' && <Chips label="Category" value={categoryId} options={categoryOptions(categories)} onChange={setCategoryId} extra={<NewCategoryChip kind={type === 'income' ? 'income' : 'expense'} onCreated={(c) => setCategoryId(c.id)} />} />}
       {type !== 'income' && <SelectField label={type === 'transfer' ? 'From' : 'Paid from'} value={from} options={accountOptions(accounts)} onChange={setFromId} placeholder="Add an account first" />}
       {type !== 'expense' && <SelectField label={type === 'transfer' ? 'To' : 'Received in'} value={to} options={accountOptions(accounts)} onChange={setToId} placeholder="Add an account first" />}
       <Chips<Ending> label="Ends" value={ending} onChange={setEnding} options={[{ value: 'never', label: 'Never' }, { value: 'count', label: 'After a number of payments' }, { value: 'date', label: 'On a date' }]} />

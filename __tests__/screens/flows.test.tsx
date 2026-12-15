@@ -148,6 +148,7 @@ describe('budget form', () => {
     await renderWithDb(db, <BudgetEditScreen />);
     expect(screen.getByLabelText('Bills planned amount')).toHaveProp('value', '1,699');
     await type('Expected income', '15000');
+    await press('Add Food');
     await type('Food planned amount', '6000');
     await press('Create budget');
     const budget = findBudget(db, TODAY)!;

@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Switch, TextInput, View, type TextInputProps } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, TextInput, View, type TextInputProps } from 'react-native';
 
 import { colors, font, radius, space } from '../theme';
+import { IconButton } from './button';
 import { Badge, Icon, type IconName } from './icon';
 import { Sheet } from './sheet';
 import { T } from './text';
@@ -65,7 +66,7 @@ export function AmountField({ label = 'Amount', ...props }: Omit<TextInputProps,
 }
 
 /** A named line with an amount, as used in budgets. */
-export function AmountRow({ name, badge, value, onChange }: { name: string; badge: ReactNode; value: string; onChange: (text: string) => void }) {
+export function AmountRow({ name, badge, value, onChange, onRemove }: { name: string; badge: ReactNode; value: string; onChange: (text: string) => void; onRemove?: () => void }) {
   const [focused, setFocused] = useState(false);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
@@ -73,7 +74,7 @@ export function AmountRow({ name, badge, value, onChange }: { name: string; badg
       <T style={{ flex: 1 }} numberOfLines={1}>
         {name}
       </T>
-      <View style={[styles.control, { width: 136 }, focused && styles.focused]}>
+      <View style={[styles.control, { width: onRemove ? 120 : 136 }, focused && styles.focused]}>
         <T color={colors.muted}>₱</T>
         <TextInput
           accessibilityLabel={`${name} planned amount`}
@@ -90,6 +91,11 @@ export function AmountRow({ name, badge, value, onChange }: { name: string; badg
           style={[styles.input, { textAlign: 'right', fontVariant: ['tabular-nums'] }]}
         />
       </View>
+      {onRemove && (
+        <View style={{ marginHorizontal: -space.sm }}>
+          <IconButton icon="close" label={`Remove ${name}`} onPress={onRemove} />
+        </View>
+      )}
     </View>
   );
 }
@@ -180,38 +186,84 @@ export function Segments<V extends string>({ value, options, onChange }: { value
   );
 }
 
+export function ChipList({ label, choices, oneLine, children }: {
+  label?: string;
+  /** Announces the chips as a set to choose one from. */
+  choices?: boolean;
+  /** Scrolls sideways, for long lists that would push everything else down. */
+  oneLine?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <View style={styles.field}>
+      {label && <Label>{label}</Label>}
+      {oneLine ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: space.sm }}>
+          {children}
+        </ScrollView>
+      ) : (
+        <View accessibilityRole={choices ? 'radiogroup' : undefined} style={styles.chips}>
+          {children}
+        </View>
+      )}
+    </View>
+  );
+}
+
+type ChipProps = { label: string; icon?: IconName; color?: string; selected?: boolean };
+
+const ChipFace = ({ label, icon, color = colors.muted, selected }: ChipProps) => (
+  <>
+    {icon && <Icon name={icon} size={18} color={color} />}
+    <T variant="small" color={selected ? colors.text : colors.muted}>
+      {label}
+    </T>
+  </>
+);
+
+/** A chip that does something, rather than being one of several choices. */
+export function ActionChip({ accessibilityLabel, onPress, ...face }: ChipProps & { accessibilityLabel?: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? face.label}
+      accessibilityState={{ selected: !!face.selected }}
+      onPress={onPress}
+      style={({ pressed }) => [styles.chip, face.selected && styles.chipSelected, pressed && { backgroundColor: colors.raised }]}>
+      <ChipFace {...face} />
+    </Pressable>
+  );
+}
+
 /** Wrapping choices, for short lists that are quicker to see than to open. */
 export function Chips<V extends string | number>({
-  label, value, options, onChange,
+  label, value, options, onChange, extra,
 }: {
   label?: string;
   value: V | null;
   options: Option<V>[];
   onChange: (value: V) => void;
+  /** Shown after the choices, such as a way to add one. */
+  extra?: ReactNode;
 }) {
   return (
-    <View style={styles.field}>
-      {label && <Label>{label}</Label>}
-      <View accessibilityRole="radiogroup" style={styles.chips}>
-        {options.map((option) => {
-          const selected = option.value === value;
-          return (
-            <Pressable
-              key={option.value}
-              accessibilityRole="radio"
-              accessibilityLabel={option.label}
-              accessibilityState={{ checked: selected }}
-              onPress={() => onChange(option.value)}
-              style={[styles.chip, selected && styles.chipSelected]}>
-              {option.icon && <Icon name={option.icon} size={18} color={option.color ?? colors.muted} />}
-              <T variant="small" color={selected ? colors.text : colors.muted}>
-                {option.label}
-              </T>
-            </Pressable>
-          );
-        })}
-      </View>
-    </View>
+    <ChipList label={label} choices>
+      {options.map((option) => {
+        const selected = option.value === value;
+        return (
+          <Pressable
+            key={option.value}
+            accessibilityRole="radio"
+            accessibilityLabel={option.label}
+            accessibilityState={{ checked: selected }}
+            onPress={() => onChange(option.value)}
+            style={[styles.chip, selected && styles.chipSelected]}>
+            <ChipFace label={option.label} icon={option.icon} color={option.color} selected={selected} />
+          </Pressable>
+        );
+      })}
+      {extra}
+    </ChipList>
   );
 }
 
@@ -248,7 +300,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: radius.control,
     borderWidth: 1.5,
-    borderColor: 'transparent',
+    // Keeps fields visible inside sheets, which have the same background.
+    borderColor: colors.raised,
     backgroundColor: colors.surface,
   },
   focused: { borderColor: colors.gold },

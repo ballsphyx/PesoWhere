@@ -182,7 +182,7 @@ describe('categories', () => {
     const { db } = createTestDb();
     seedDefaults(db);
     const count = listCategories(db).length;
-    expect(count).toBeGreaterThan(8);
+    expect(count).toBe(4);
     seedDefaults(db);
     expect(listCategories(db)).toHaveLength(count);
   });

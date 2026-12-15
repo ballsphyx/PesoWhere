@@ -7,7 +7,7 @@ import type { Db } from './types';
 import migrations from '../../drizzle/migrations';
 
 import { today } from '@/lib/dates';
-import { seedDefaults } from '@/services/ledger';
+import { seedDefaults, tidyOldDefaults } from '@/services/ledger';
 import { syncSchedule } from '@/services/recurring';
 
 export const BEFORE_UPDATE_COPY = 'before-update.db';
@@ -45,5 +45,6 @@ export async function prepareDatabase(): Promise<void> {
   await migrate(db as never, migrations);
   sqlite.execSync('PRAGMA foreign_keys = ON');
   seedDefaults(db);
+  tidyOldDefaults(db);
   syncSchedule(db, today());
 }

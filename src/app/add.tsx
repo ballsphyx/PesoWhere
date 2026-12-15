@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 
+import { NewCategoryChip } from '@/components/category-form';
 import { accountOptions, categoryOptions } from '@/components/options';
 import { AmountField, Button, Chips, Confirm, DateField, Empty, ErrorText, Screen, Segments, SelectField, TextField } from '@/components/ui';
 import { readAmount, useApp, useData, useSubmit } from '@/db/provider';
@@ -89,7 +90,7 @@ export default function AddScreen() {
         />
       )}
       <AmountField value={amount} onChangeText={setAmount} autoFocus={!existing} />
-      {type !== 'transfer' && <Chips label="Category" value={categoryId} options={categoryOptions(categories)} onChange={setCategoryId} />}
+      {type !== 'transfer' && <Chips label="Category" value={categoryId} options={categoryOptions(categories)} onChange={setCategoryId} extra={<NewCategoryChip kind={type === 'income' ? 'income' : 'expense'} onCreated={(c) => setCategoryId(c.id)} />} />}
       {type !== 'income' && !linked && (
         <SelectField label={type === 'transfer' ? 'From' : 'Paid from'} value={from} options={accountOptions(type === 'expense' ? payFrom : everyday)} onChange={setFromId} />
       )}

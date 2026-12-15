@@ -36,7 +36,7 @@ src/components         src/lib (money, dates)
 src/
   app/          Expo Router routes only, thin screens
   components/   reusable UI
-  services/     ledger, budgets, recurring, debts, savings, reports, backup, reminders, settings
+  services/     ledger, category-presets, budgets, recurring, debts, savings, reports, backup, reminders, settings
   device/       phone-only features: backup files, notifications, app lock
   db/           schema.ts, client.ts (opens, migrates, seeds), provider.tsx (useData, useSubmit)
   lib/          money.ts, dates.ts, validation.ts (pure functions)
@@ -80,6 +80,12 @@ Bottom tabs: **Home, Activity, (+) Add, Budget, Debts**. Accounts, savings goals
 - Borrowing is not income and repaying is not an expense. Both are transfers.
 - Archive accounts and categories that have history; don't delete them.
 
+**Categories**
+- A new install starts with Transport, Food, Entertainment and Salary. Everything else is a preset in `category-presets.ts`, offered when creating a category.
+- Forms that need a category can create one in place with `NewCategoryChip`, so nothing typed is lost.
+- Icon and colour keys are stored in the database. Add new ones freely, but never rename or remove one.
+- `tidyOldDefaults` removes the first version's unused starter categories once. Don't edit its list.
+
 **Installments and loans**
 - Creating an installment creates a debt account with opening balance = -(sum of remaining payments), plus a rule and all its due dates. One already underway is entered with only its remaining payments.
 - The purchase is not recorded as an expense. Each payment counts in the budget period in which it is paid.
@@ -97,7 +103,8 @@ Bottom tabs: **Home, Activity, (+) Add, Budget, Debts**. Accounts, savings goals
 **Budgets**
 - Any date range. Ranges can't overlap; gaps are allowed.
 - Category lines track spending. Account lines track net transfers into a savings or debt account.
-- A new budget is prefilled with the bills and installments due in its range.
+- A new budget is prefilled with the bills and installments due in its range. Other categories are chosen or created by the user.
+- A chosen category needs an amount. Changing the dates keeps chosen categories and doesn't bring back removed ones.
 - **No rollover.** Show the leftover amount and do nothing else. The user moves it to savings personally.
 - Leftover = expected income (or the planned total if none) - spending - net savings - debt payments. Credit card spending counts when bought, and spending charged to a debt counts when repaid.
 - Safe to spend = cash, bank and e-wallet balances - unpaid bills and debts due by the period end (including overdue) - credit card balances owed - remaining planned savings and repayments. With no budget, the period ends with the month. Don't count a payment twice if it is both scheduled and a budget line.

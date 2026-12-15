@@ -5,6 +5,7 @@ import { z } from 'zod';
 import {
   ACCOUNT_TYPES,
   accounts,
+  budgetLines,
   categories,
   recurringRules,
   scheduledItems,
@@ -19,6 +20,7 @@ import { addDays } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import { AppError, centavos, check, dateField, idField, nameField, noteField, positiveAmount } from '@/lib/validation';
 
+import { CATEGORY_PRESETS, DEFAULT_CATEGORIES, OLD_DEFAULT_CATEGORIES, type CategoryPreset } from './category-presets';
 import { getSetting, setSetting } from './settings';
 
 export const SPENDABLE_TYPES: readonly AccountType[] = ['cash', 'bank', 'ewallet'];
@@ -179,33 +181,41 @@ export function restoreCategory(db: Db, id: number): void {
   db.update(categories).set({ archivedAt: null }).where(eq(categories.id, id)).run();
 }
 
-const DEFAULT_CATEGORIES: [Category['kind'], string, string, string][] = [
-  ['expense', 'Food', 'food', 'orange'],
-  ['expense', 'Groceries', 'groceries', 'green'],
-  ['expense', 'Transport', 'transport', 'blue'],
-  ['expense', 'Bills', 'bills', 'yellow'],
-  ['expense', 'Rent', 'home', 'violet'],
-  ['expense', 'Load and internet', 'phone', 'blue'],
-  ['expense', 'Health', 'health', 'red'],
-  ['expense', 'Shopping', 'shopping', 'violet'],
-  ['expense', 'Fun', 'fun', 'red'],
-  ['expense', 'Family', 'family', 'orange'],
-  ['expense', 'Fees and interest', 'fees', 'yellow'],
-  ['expense', 'Other', 'other', 'green'],
-  ['income', 'Salary', 'salary', 'green'],
-  ['income', 'Side income', 'work', 'blue'],
-  ['income', 'Gifts', 'gift', 'violet'],
-  ['income', 'Other income', 'other', 'yellow'],
-];
+/** Presets not in use yet. Archived ones count as in use: restoring them keeps their history together. */
+export function listPresets(db: Db, kind: Category['kind']): CategoryPreset[] {
+  const taken = [...listCategories(db, kind), ...listCategories(db, kind, { archived: true })];
+  return CATEGORY_PRESETS.filter((preset) => preset.kind === kind && !taken.some((c) => sameName(c.name, preset.name)));
+}
 
 /** Adds the starter categories on first launch only. */
 export function seedDefaults(db: Db): void {
   if (getSetting(db, 'seeded')) return;
   db.transaction((tx) => {
-    tx.insert(categories)
-      .values(DEFAULT_CATEGORIES.map(([kind, name, icon, color]) => ({ kind, name, icon, color })))
-      .run();
+    tx.insert(categories).values(DEFAULT_CATEGORIES).run();
     setSetting(tx, 'seeded', 'yes');
+    setSetting(tx, 'old_defaults_tidied', 'yes');
+  });
+}
+
+/**
+ * The first version started with 16 categories. Removes those never used or edited, once.
+ * An unused "Fun" becomes the new "Entertainment".
+ */
+export function tidyOldDefaults(db: Db): void {
+  if (getSetting(db, 'old_defaults_tidied')) return;
+  const isOneOf = (list: CategoryPreset[], c: Category) =>
+    list.some((d) => d.kind === c.kind && d.name === c.name && d.icon === c.icon && d.color === c.color);
+  db.transaction((tx) => {
+    const used = new Set(
+      [transactions, recurringRules, budgetLines].flatMap((table) => tx.select({ id: table.categoryId }).from(table).all().map((row) => row.id)),
+    );
+    const unused = listCategories(tx).filter((c) => !used.has(c.id) && isOneOf(OLD_DEFAULT_CATEGORIES, c) && !isOneOf(DEFAULT_CATEGORIES, c));
+    for (const { id } of unused) tx.delete(categories).where(eq(categories.id, id)).run();
+
+    const entertainment = DEFAULT_CATEGORIES.find((c) => c.name === 'Entertainment')!;
+    const free = listPresets(tx, 'expense').includes(entertainment);
+    if (free && unused.some((c) => c.name === 'Fun')) tx.insert(categories).values(entertainment).run();
+    setSetting(tx, 'old_defaults_tidied', 'yes');
   });
 }
 
